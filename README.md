@@ -1,8 +1,16 @@
 # Prometheus exporter for Trunk Recorder Pro
 
-A Trunk Recorder Pro plugin that serves the recorder's call, site and decode statistics at `/metrics`, for Prometheus and Grafana. Classic Trunk Recorder had a Prometheus exporter plugin; this is the equivalent for Trunk Recorder Pro.
+A Trunk Recorder Pro plugin that serves the recorder's call, site and decode statistics at `/metrics`, for Prometheus and Grafana, and shows the same numbers as a live dashboard in your browser. Classic Trunk Recorder had a Prometheus exporter plugin; this is the equivalent for Trunk Recorder Pro.
 
 Includes a Grafana dashboard (`grafana/dashboard.json`), alert rules (`monitoring/alerts.yml`) and a scrape config (`monitoring/prometheus.yml`).
+
+## Dashboard
+
+Open the plugin's address in a browser (by default `http://127.0.0.1:9091/`) for tiles and charts of calls, sites and radio activity, with no Prometheus or Grafana needed. It refreshes every few seconds and keeps the last 30 minutes while the tab is open. `/metrics` stays plain text for Prometheus.
+
+![Dashboard](screenshots/dashboard.png)
+
+If the recorder runs on another computer, use that computer's address, or a Tailscale URL if you serve the port over your tailnet.
 
 ## Settings
 
@@ -53,7 +61,7 @@ rustc --edition 2021 --test src/offline.rs -o /tmp/offline && /tmp/offline
 
 ## Tested
 
-Built with Rust 1.100 against trunk-recorder-plugin 0.23.0 on a Raspberry Pi 3B+ (aarch64) and a MacBook Air (x86_64 Ubuntu). Verified `/metrics` against live P25 traffic: call counts, call lengths, encrypted/recorded splits and the recorder's own series. The Grafana dashboard and alert rules have not been run against real data yet.
+Built with Rust 1.100 against trunk-recorder-plugin 0.23.0 on a Raspberry Pi 3B+ (aarch64) and a MacBook Air (x86_64 Ubuntu). The dashboard page was checked in Chromium (light and dark, mobile width) against simulated traffic from this plugin's own code. Verified `/metrics` against live P25 traffic: call counts, call lengths, encrypted/recorded splits and the recorder's own series. The Grafana dashboard and alert rules have not been run against real data yet.
 
 ## Publishing
 

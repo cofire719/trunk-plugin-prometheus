@@ -1,7 +1,7 @@
 [package]
 # The package name is the plugin's id and the binary's name.
 name = "prometheus"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Serves Trunk Recorder Pro's call, site and decode statistics at /metrics for Prometheus and Grafana."
 repository = "https://github.com/cofire719/trunk-plugin-prometheus"

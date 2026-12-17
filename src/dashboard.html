@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trunk Recorder Pro · statistics</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f4f4; --surface: #ffffff; --ink: #191919; --muted: #666666; --grid: #e6e6e6; --edge: #dcdcdc;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17;
+  --track: #cce3fd; --ghost: #b9b9b9;
+  --good: #0aac23; --warn: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f0f0f; --surface: #191919; --ink: #efefef; --muted: #9c9c9c; --grid: #2b2b2b; --edge: #333333;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23;
+    --track: #1b3a5e; --ghost: #5a5a5a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+header { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; padding: .9rem 1.25rem; background: var(--surface); border-bottom: 1px solid var(--edge); }
+h1 { font-size: 1.05rem; margin: 0; font-weight: 650; }
+.spacer { flex: 1; }
+select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--edge); border-radius: 6px; padding: .25rem .5rem; }
+.chip { display: inline-flex; gap: .4rem; align-items: center; color: var(--muted); font-size: .85rem; }
+.chip .ic { font-size: .8rem; }
+main { padding: 1.1rem 1.25rem 2rem; max-width: 1280px; margin: 0 auto; }
+.banner { margin: 0 0 1rem; padding: .6rem .8rem; border-radius: 8px; background: var(--surface); border: 1px solid var(--edge); border-left: 4px solid var(--serious); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; margin-bottom: .75rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: .75rem; }
+.card { background: var(--surface); border: 1px solid var(--edge); border-radius: 10px; padding: .85rem 1rem 1rem; min-width: 0; }
+.stale .viz { opacity: .55; }
+.tile .label { color: var(--muted); font-size: .8rem; }
+.tile .value { font-size: 1.9rem; font-weight: 650; line-height: 1.15; margin-top: .15rem; }
+.tile .sub { color: var(--muted); font-size: .8rem; margin-top: .1rem; min-height: 1.1em; }
+.tile svg { display: block; margin-top: .45rem; }
+.meter { height: 8px; border-radius: 4px; background: var(--track); margin-top: .65rem; overflow: hidden; }
+.meter > i { display: block; height: 100%; background: var(--s1); border-radius: 4px; }
+.status { display: inline-flex; gap: .4rem; align-items: baseline; }
+.status .ic { font-size: .9em; }
+.ok .ic { color: var(--good); } .bad .ic { color: var(--serious); }
+.card h2 { font-size: .95rem; margin: 0; font-weight: 650; }
+.card .sub { color: var(--muted); font-size: .8rem; margin: .1rem 0 .5rem; }
+.card .head { display: flex; align-items: baseline; gap: .5rem; }
+.card .head h2 { flex: 1; }
+.tbtn { font: inherit; font-size: .75rem; color: var(--muted); background: none; border: 1px solid var(--edge); border-radius: 6px; padding: .1rem .5rem; cursor: pointer; }
+.tbtn:hover { color: var(--ink); }
+.body { position: relative; }
+.tbl { display: none; }
+.card[data-view="table"] .viz { display: none; }
+.card[data-view="table"] .tbl { display: block; }
+table { border-collapse: collapse; width: 100%; font-size: .85rem; }
+th, td { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid var(--grid); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+th { color: var(--muted); font-weight: 600; }
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0 0 .4rem; padding: 0; font-size: .82rem; }
+.legend li { display: inline-flex; align-items: center; gap: .4rem; }
+.key { display: inline-block; width: 14px; height: 2px; border-radius: 1px; }
+.empty { color: var(--muted); padding: 2.5rem 0; text-align: center; }
+svg text { fill: var(--muted); font: 11px system-ui, sans-serif; }
+svg text.v { fill: var(--ink); font-weight: 600; }
+.grid-line { stroke: var(--grid); stroke-width: 1; }
+.hint { stroke: var(--muted); stroke-width: 1; }
+.tip { position: absolute; pointer-events: none; z-index: 5; background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; padding: .4rem .55rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); font-size: .8rem; white-space: nowrap; }
+.tip .t { color: var(--muted); margin-bottom: .15rem; }
+.tip .r { display: flex; gap: .5rem; align-items: center; }
+.tip .r b { font-weight: 650; margin-left: auto; padding-left: .8rem; font-variant-numeric: tabular-nums; }
+.bars { display: grid; gap: .35rem; }
+.bar { display: grid; grid-template-columns: minmax(80px, 34%) 1fr; gap: .6rem; align-items: center; outline-offset: 2px; border-radius: 4px; }
+.bar .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; }
+.bar .track { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.bar .fill { height: 14px; background: var(--s1); border-radius: 0 4px 4px 0; min-width: 2px; }
+.bar:hover .fill, .bar:focus .fill { filter: brightness(1.12); }
+.bar .num { font-size: .82rem; font-variant-numeric: tabular-nums; }
+.col { cursor: default; }
+.col:hover rect, .col:focus rect { filter: brightness(1.12); }
+footer { color: var(--muted); font-size: .8rem; margin-top: 1rem; }
+footer a { color: inherit; }
+@media (max-width: 480px) { .grid { grid-template-columns: 1fr; } main { padding: .8rem; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Trunk Recorder Pro statistics</h1>
+  <span id="sys-wrap"></span>
+  <span class="spacer"></span>
+  <span id="live" class="chip"><span class="ic">●</span><span id="live-text">Connecting…</span></span>
+</header>
+<main>
+  <div id="banner" class="banner" hidden></div>
+  <section class="kpis" id="kpis"></section>
+  <section class="grid" id="cards"></section>
+  <footer id="foot"></footer>
+</main>
+<script>
+(() => {
+'use strict';
+const POLL = Math.max(250, (parseFloat(new URLSearchParams(location.search).get('poll')) || 5) * 1000);
+const KEEP = 30 * 60 * 1000, MINWIN = 60 * 1000;
+const NS = 'http://www.w3.org/2000/svg';
+const COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
+
+// ---- tiny DOM helpers (all text goes through textContent: names come from the recorder) ----
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return e;
+}
+function s(tag, attrs, ...kids) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'text') e.textContent = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k) e.append(k);
+  return e;
+}
+const $ = (id) => document.getElementById(id);
+
+// ---- formatting ----
+const nf = new Intl.NumberFormat();
+function compact(v) {
+  if (!isFinite(v)) return '—';
+  const a = Math.abs(v);
+  if (a >= 1e6) return (v / 1e6).toFixed(a >= 1e7 ? 0 : 1).replace(/\.0$/, '') + 'M';
+  if (a >= 1e4) return (v / 1e3).toFixed(a >= 1e5 ? 0 : 1).replace(/\.0$/, '') + 'K';
+  if (a >= 1000) return nf.format(Math.round(v));
+  if (a >= 100 || Number.isInteger(v)) return String(Math.round(v));
+  return v.toFixed(a >= 10 ? 1 : 2).replace(/\.?0+$/, '');
+}
+function dur(sec) {
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 90) return sec + ' s';
+  const m = Math.round(sec / 60);
+  if (m < 90) return m + ' min';
+  const hh = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60);
+  return hh < 48 ? hh + ' h ' + mm + ' min' : Math.round(hh / 24) + ' days';
+}
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+const pretty = (k) => { k = String(k).replace(/[_-]+/g, ' ').trim(); return k.charAt(0).toUpperCase() + k.slice(1); };
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+}
+
+// ---- parsing the Prometheus text format ----
+function parse(text) {
+  const out = [];
+  for (const line of text.split('\n')) {
+    if (!line || line[0] === '#') continue;
+    const m = /^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{(.*)\})?\s+(\S+)/.exec(line);
+    if (!m) continue;
+    const l = {};
+    if (m[2]) {
+      const re = /([a-zA-Z_][a-zA-Z0-9_]*)="((?:[^"\\]|\\.)*)"/g;
+      let x;
+      while ((x = re.exec(m[2]))) l[x[1]] = x[2].replace(/\\(.)/g, (_, c) => (c === 'n' ? '\n' : c));
+    }
+    const v = m[3] === '+Inf' ? Infinity : m[3] === '-Inf' ? -Infinity : parseFloat(m[3]);
+    out.push({ n: m[1], l, v });
+  }
+  return out;
+}
+
+// ---- state ----
+const S = { sys: '', latest: [], hist: [], ok: false, last: 0, err: '', first: 0 };
+const named = (name, p = S.latest) => p.filter((x) => x.n === name);
+const inSys = (x) => !S.sys || x.l.system === S.sys;
+const sum = (name, p = S.latest) => named(name, p).filter(inSys).reduce((a, x) => a + (isFinite(x.v) ? x.v : 0), 0);
+const one = (name, p = S.latest) => { const r = named(name, p)[0]; return r ? r.v : NaN; };
+function systems() { return [...new Set(S.latest.filter((x) => x.l.system).map((x) => x.l.system))].sort(); }
+
+function snapshot(p, t) {
+  const heard = {}, rec = {}, rate = {};
+  for (const x of named('trp_calls_heard_total', p)) heard[x.l.system || ''] = x.v;
+  for (const x of named('trp_calls_recorded_total', p)) rec[x.l.system || ''] = x.v;
+  for (const x of named('trp_site_decode_rate', p)) rate[(x.l.system || '') + '\u0000' + (x.l.site || '')] = x.v;
+  return { t, heard, rec, rate };
+}
+const pick = (o) => Object.entries(o).filter(([k]) => !S.sys || k === S.sys).reduce((a, [, v]) => a + v, 0);
+
+// per-minute rate of a counter, over a trailing minute
+function rateSeries(get) {
+  const H = S.hist, pts = [];
+  let j = 0;
+  for (let i = 1; i < H.length; i++) {
+    while (j < i - 1 && H[i].t - H[j + 1].t >= 60000) j++;
+    const dt = (H[i].t - H[j].t) / 1000;
+    if (dt < 1) continue;
+    let d = get(H[i]) - get(H[j]);
+    if (d < 0) d = get(H[i]); // a restart reset the counter
+    pts.push({ t: H[i].t, v: (d / dt) * 60 });
+  }
+  return pts;
+}
+
+// ---- tooltip ----
+let tipHost = null;
+function tipShow(body, html, x, y) {
+  let tip = body.querySelector('.tip');
+  if (!tip) { tip = h('div', { class: 'tip' }); body.append(tip); }
+  tip.replaceChildren(...html);
+  const w = body.clientWidth, tw = tip.offsetWidth;
+  tip.style.left = Math.max(0, Math.min(w - tw, x + 12)) + 'px';
+  tip.style.top = Math.max(0, y - tip.offsetHeight - 8) + 'px';
+}
+function tipHide(body) { const t = body.querySelector('.tip'); if (t) t.remove(); }
+
+// ---- charts ----
+function lineChart(body, o) {
+  const W = Math.max(260, body.clientWidth || 420), H = 190, m = { l: 40, r: 64, t: 10, b: 22 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b;
+  const ts = o.ts;
+  const t1 = ts[ts.length - 1], span = t1 - ts[0];
+  const win = Math.min(KEEP, Math.max(MINWIN, span)), t0 = t1 - win;
+  let max = 0;
+  for (const se of o.series) for (const v of se.v) if (v != null && v > max) max = v;
+  const step = niceStep((max || 1) / 4), ymax = step * Math.max(2, Math.ceil((max || 1) / step - 1e-9));
+  const X = (t) => m.l + ((t - t0) / win) * pw, Y = (v) => m.t + ph - (v / ymax) * ph;
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': o.label, tabindex: 0 });
+  for (let v = 0; v <= ymax + 1e-9; v += step) {
+    svg.append(s('line', { class: 'grid-line', x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }));
+    svg.append(s('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end', text: compact(v) }));
+  }
+  const nt = win >= 600000 ? 3 : 2;
+  for (let k = nt; k >= 0; k--) {
+    const ago = (win * k) / (nt + 1);
+    svg.append(s('text', { x: X(t1 - ago), y: H - 6, 'text-anchor': k === nt ? 'start' : 'middle', text: k === 0 ? 'now' : '−' + dur(ago / 1000).replace(' min', 'm').replace(' s', 's') }));
+  }
+  // the lines
+  const ends = [];
+  o.series.forEach((se, i) => {
+    let d = '', pen = false, last = null;
+    se.v.forEach((v, k) => {
+      if (v == null || ts[k] < t0) { pen = false; return; }
+      d += (pen ? 'L' : 'M') + X(ts[k]).toFixed(1) + ' ' + Y(v).toFixed(1);
+      pen = true; last = { x: X(ts[k]), y: Y(v), v };
+    });
+    if (!d) return;
+    const line = s('path', { d, fill: 'none', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+    line.style.stroke = se.color; svg.append(line);
+    if (last) ends.push({ se, last });
+  });
+  let prev = -99;
+  ends.sort((a, b) => a.last.y - b.last.y).forEach(({ se, last }) => {
+    const dot = s('circle', { cx: last.x, cy: last.y, r: 4, 'stroke-width': 2 });
+    dot.style.fill = se.color; dot.style.stroke = 'var(--surface)'; svg.append(dot);
+    if (last.y - prev >= 14) { svg.append(s('text', { class: 'v', x: last.x + 8, y: last.y + 4, text: o.yfmt(last.v) })); prev = last.y; }
+  });
+  // hover: a crosshair snaps to the nearest sample, one tooltip lists every series
+  const cross = s('line', { class: 'hint', y1: m.t, y2: m.t + ph, visibility: 'hidden' });
+  svg.append(cross);
+  let idx = -1;
+  const show = (i, px) => {
+    idx = Math.max(0, Math.min(ts.length - 1, i));
+    const x = X(ts[idx]);
+    cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+    const rows = o.series.filter((se) => se.v[idx] != null).map((se) => {
+      const k = h('span', { class: 'key' }); k.style.background = se.color;
+      return h('div', { class: 'r' }, k, h('span', { text: se.name }), h('b', { text: o.yfmt(se.v[idx]) }));
+    });
+    tipShow(body, [h('div', { class: 't', text: clock(ts[idx]) }), ...rows], px == null ? x : px, m.t + 30);
+  };
+  const near = (clientX) => {
+    const r = svg.getBoundingClientRect(), t = t0 + ((clientX - r.left - m.l) / pw) * win;
+    let best = 0, bd = Infinity;
+    ts.forEach((v, i) => { const d = Math.abs(v - t); if (d < bd) { bd = d; best = i; } });
+    return [best, clientX - r.left];
+  };
+  svg.addEventListener('pointermove', (e) => { const [i, px] = near(e.clientX); show(i, px); });
+  svg.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); tipHide(body); });
+  svg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { show((idx < 0 ? ts.length : idx) - 1); e.preventDefault(); }
+    if (e.key === 'ArrowRight') { show(idx + 1); e.preventDefault(); }
+  });
+  svg.addEventListener('blur', () => { cross.setAttribute('visibility', 'hidden'); tipHide(body); });
+  return svg;
+}
+
+function barsH(body, rows, unit) {
+  const total = rows.reduce((a, r) => a + r.v, 0), max = Math.max(...rows.map((r) => r.v), 1);
+  const wrap = h('div', { class: 'bars' });
+  for (const r of rows) {
+    const fill = h('div', { class: 'fill' }); fill.style.width = Math.max(1, (r.v / max) * 100) + '%';
+    const row = h('div', { class: 'bar', tabindex: 0 }, h('div', { class: 'name', text: r.label, title: r.label }),
+      h('div', { class: 'track' }, fill, h('span', { class: 'num', text: compact(r.v) })));
+    const tip = (e) => { const b = body.getBoundingClientRect(); tipShow(body, [h('div', { class: 't', text: r.label }), h('div', { class: 'r' }, h('span', { text: unit }), h('b', { text: nf.format(r.v) + (total ? ' · ' + Math.round((r.v / total) * 100) + '%' : '') }))], e ? e.clientX - b.left : 60, e ? e.clientY - b.top : 30); };
+    row.addEventListener('pointermove', tip); row.addEventListener('focus', () => tip(null));
+    row.addEventListener('pointerleave', () => tipHide(body)); row.addEventListener('blur', () => tipHide(body));
+    wrap.append(row);
+  }
+  return wrap;
+}
+
+function columns(body, buckets) {
+  const W = Math.max(260, body.clientWidth || 420), H = 190, m = { l: 36, r: 8, t: 14, b: 22 };
+  const pw = W - m.l - m.r, ph = H - m.t - m.b, slot = pw / buckets.length, bw = Math.min(24, slot * 0.62);
+  const max = Math.max(...buckets.map((b) => b.v), 1), step = niceStep(max / 4), ymax = step * Math.max(2, Math.ceil(max / step - 1e-9));
+  const total = buckets.reduce((a, b) => a + b.v, 0);
+  const Y = (v) => m.t + ph - (v / ymax) * ph;
+  const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Call length distribution' });
+  for (let v = 0; v <= ymax + 1e-9; v += step) {
+    svg.append(s('line', { class: 'grid-line', x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v) }));
+    svg.append(s('text', { x: m.l - 6, y: Y(v) + 4, 'text-anchor': 'end', text: compact(v) }));
+  }
+  buckets.forEach((b, i) => {
+    const cx = m.l + slot * i + slot / 2, top = Y(b.v), hh = Math.max(0, m.t + ph - top);
+    const g = s('g', { class: 'col', tabindex: 0 });
+    // 4px rounded top, square at the baseline
+    const r = Math.min(4, hh, bw / 2);
+    const path = hh > 0 ? `M${cx - bw / 2} ${m.t + ph} V${top + r} Q${cx - bw / 2} ${top} ${cx - bw / 2 + r} ${top} H${cx + bw / 2 - r} Q${cx + bw / 2} ${top} ${cx + bw / 2} ${top + r} V${m.t + ph} Z` : '';
+    const bar = s('path', { d: path }); bar.style.fill = 'var(--s1)';
+    const hit = s('rect', { x: cx - slot / 2, y: m.t, width: slot, height: ph, fill: 'transparent' });
+    g.append(bar, hit);
+    if (b.v > 0 && slot >= 30) g.append(s('text', { class: 'v', x: cx, y: top - 4, 'text-anchor': 'middle', text: compact(b.v) }));
+    svg.append(g, s('text', { x: cx, y: H - 6, 'text-anchor': 'middle', text: b.label }));
+    const tip = (e) => { const bb = body.getBoundingClientRect(); tipShow(body, [h('div', { class: 't', text: b.name }), h('div', { class: 'r' }, h('span', { text: 'calls' }), h('b', { text: nf.format(b.v) + (total ? ' · ' + Math.round((b.v / total) * 100) + '%' : '') }))], e ? e.clientX - bb.left : cx, e ? e.clientY - bb.top : top); };
+    g.addEventListener('pointermove', tip); g.addEventListener('focus', () => tip(null));
+    g.addEventListener('pointerleave', () => tipHide(body)); g.addEventListener('blur', () => tipHide(body));
+  });
+  return svg;
+}
+
+function spark(vals, w = 120, hgt = 26) {
+  const v = vals.slice(-12);
+  if (v.length < 2) return h('div', { style: 'height:' + hgt + 'px' });
+  const max = Math.max(...v, 1e-9), X = (i) => 2 + (i / (v.length - 1)) * (w - 8), Y = (x) => hgt - 4 - (x / max) * (hgt - 8);
+  const svg = s('svg', { width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}`, 'aria-hidden': 'true' });
+  const line = s('polyline', { points: v.map((x, i) => X(i).toFixed(1) + ',' + Y(x).toFixed(1)).join(' '), fill: 'none', 'stroke-width': 1.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' });
+  line.style.stroke = 'var(--ghost)';
+  const dot = s('circle', { cx: X(v.length - 1), cy: Y(v[v.length - 1]), r: 3 }); dot.style.fill = 'var(--s1)';
+  svg.append(line, dot);
+  return svg;
+}
+
+// ---- cards ----
+const CARDS = {};
+function makeCard(id, title, sub) {
+  const viz = h('div', { class: 'viz' }), tbl = h('div', { class: 'tbl' });
+  const btn = h('button', { class: 'tbtn', type: 'button', 'aria-pressed': 'false', text: 'Table' });
+  const body = h('div', { class: 'body' }, viz, tbl);
+  const subEl = h('p', { class: 'sub', text: sub || '' });
+  const titleEl = h('h2', { text: title });
+  const card = h('div', { class: 'card', 'data-view': 'chart' }, h('div', { class: 'head' }, titleEl, btn), subEl, body);
+  btn.addEventListener('click', () => {
+    const t = card.dataset.view === 'table';
+    card.dataset.view = t ? 'chart' : 'table'; btn.setAttribute('aria-pressed', String(!t)); btn.textContent = t ? 'Table' : 'Chart';
+  });
+  CARDS[id] = { card, viz, tbl, body, subEl, titleEl };
+  $('cards').append(card);
+}
+function setTable(c, head, rows) {
+  const t = h('table', {}, h('thead', {}, h('tr', {}, ...head.map((x, i) => h('th', { class: i ? 'n' : '', text: x })))),
+    h('tbody', {}, ...rows.map((r) => h('tr', {}, ...r.map((x, i) => h('td', { class: i ? 'n' : '', text: x }))))));
+  c.tbl.replaceChildren(t);
+}
+const hovered = (c) => c.body.matches(':hover') || c.body.contains(document.activeElement);
+const empty = (msg) => h('div', { class: 'empty', text: msg });
+function legend(items) {
+  return h('ul', { class: 'legend' }, ...items.map((it) => {
+    const k = h('span', { class: 'key' }); k.style.background = it.color;
+    return h('li', {}, k, h('span', { text: it.name }), it.status || null);
+  }));
+}
+const badge = (ok, okText, badText) => h('span', { class: 'status ' + (ok ? 'ok' : 'bad') }, h('span', { class: 'ic', text: ok ? '✓' : '▲' }), h('span', { text: ok ? okText : badText }));
+
+function renderCharts() {
+  const H = S.hist;
+  // 1. calls per minute
+  {
+    const c = CARDS.rate;
+    if (!hovered(c)) {
+      const heard = rateSeries((x) => pick(x.heard)), recd = rateSeries((x) => pick(x.rec));
+      if (heard.length < 2) { c.viz.replaceChildren(empty('Collecting data… the first points appear after a few seconds.')); c.tbl.replaceChildren(); }
+      else {
+        const ts = heard.map((p) => p.t);
+        const series = [{ name: 'Heard', color: COLORS[0], v: heard.map((p) => p.v) }, { name: 'Recorded', color: COLORS[1], v: recd.map((p) => p.v) }];
+        c.viz.replaceChildren(legend(series), lineChart(c.body, { ts, series, yfmt: (v) => compact(v) + '/min', label: 'Calls per minute, heard and recorded' }));
+        const stat = (v) => { const a = v.filter((x) => x != null); return [compact(a[a.length - 1]), compact(a.reduce((p, q) => p + q, 0) / (a.length || 1)), compact(Math.max(...a))]; };
+        setTable(c, ['Per minute', 'Now', 'Average', 'Peak'], series.map((se) => [se.name, ...stat(se.v)]));
+      }
+    }
+  }
+  // 2. decode rate per site
+  {
+    const c = CARDS.decode;
+    if (!hovered(c)) {
+      const keys = [...new Set(H.flatMap((x) => Object.keys(x.rate)))].filter((k) => !S.sys || k.split('\u0000')[0] === S.sys).sort();
+      const multi = new Set(keys.map((k) => k.split('\u0000')[0])).size > 1;
+      const shown = keys.slice(0, 6);
+      if (!shown.length || H.length < 2) { c.viz.replaceChildren(empty(shown.length ? 'Collecting data…' : 'No control channel data yet.')); c.tbl.replaceChildren(); }
+      else {
+        const searching = {};
+        for (const x of named('trp_site_searching')) searching[(x.l.system || '') + '\u0000' + (x.l.site || '')] = x.v === 1;
+        const series = shown.map((k, i) => ({ k, name: multi ? k.replace('\u0000', ' · ') : k.split('\u0000')[1], color: COLORS[i], v: H.map((x) => (k in x.rate ? x.rate[k] : null)) }));
+        const items = series.map((se) => ({ name: se.name, color: se.color, status: badge(!searching[se.k], 'locked', 'searching') }));
+        const extra = keys.length > shown.length ? h('p', { class: 'sub', text: '+' + (keys.length - shown.length) + ' more sites in /metrics' }) : null;
+        c.viz.replaceChildren(...[legend(items), lineChart(c.body, { ts: H.map((x) => x.t), series, yfmt: (v) => compact(v) + '/s', label: 'Control channel messages decoded per second' }), extra].filter(Boolean));
+        const stat = (v) => { const a = v.filter((x) => x != null); return [compact(a[a.length - 1]), compact(a.reduce((p, q) => p + q, 0) / (a.length || 1)), compact(Math.max(...a))]; };
+        setTable(c, ['Messages/s', 'Now', 'Average', 'Peak'], series.map((se) => [se.name, ...stat(se.v)]));
+      }
+    }
+  }
+  // 3. call length
+  {
+    const c = CARDS.len;
+    if (!hovered(c)) {
+      const cum = {};
+      for (const x of named('trp_call_length_seconds_bucket').filter(inSys)) { const le = x.l.le === '+Inf' ? Infinity : parseFloat(x.l.le); cum[le] = (cum[le] || 0) + x.v; }
+      const les = Object.keys(cum).map(Number).sort((a, b) => a - b);
+      const total = les.length ? cum[les[les.length - 1]] : 0;
+      if (!total) { c.viz.replaceChildren(empty('No recorded calls yet.')); c.tbl.replaceChildren(); }
+      else {
+        const buckets = les.map((le, i) => {
+          const v = cum[le] - (i ? cum[les[i - 1]] : 0), lo = i ? les[i - 1] : 0;
+          return { v, label: le === Infinity ? lo + '+' : String(le), name: le === Infinity ? 'Over ' + lo + ' s' : (i ? lo + '–' + le : 'Up to ' + le) + ' s' };
+        });
+        c.viz.replaceChildren(columns(c.body, buckets));
+        setTable(c, ['Length', 'Calls'], buckets.map((b) => [b.name, nf.format(b.v)]));
+      }
+    }
+  }
+  // 4. not recorded
+  {
+    const c = CARDS.why;
+    if (!hovered(c)) {
+      const by = {};
+      for (const x of named('trp_calls_not_recorded_total').filter(inSys)) by[x.l.reason || 'unknown'] = (by[x.l.reason || 'unknown'] || 0) + x.v;
+      const rows = Object.entries(by).filter(([, v]) => v > 0).map(([k, v]) => ({ label: pretty(k), v })).sort((a, b) => b.v - a.v);
+      if (!rows.length) { c.viz.replaceChildren(empty('Every call heard has been recorded.')); c.tbl.replaceChildren(); }
+      else { c.viz.replaceChildren(barsH(c.body, rows, 'calls')); setTable(c, ['Reason', 'Calls'], rows.map((r) => [r.label, nf.format(r.v)])); }
+    }
+  }
+  // 5. radio activity
+  {
+    const c = CARDS.units;
+    if (!hovered(c)) {
+      const rows = named('trp_unit_events_total').filter((x) => x.v > 0).map((x) => ({ label: pretty(x.l.kind || 'unknown'), v: x.v })).sort((a, b) => b.v - a.v);
+      if (!rows.length) { c.viz.replaceChildren(empty('No radio events yet.')); c.tbl.replaceChildren(); }
+      else { c.viz.replaceChildren(barsH(c.body, rows, 'events')); setTable(c, ['Event', 'Count'], rows.map((r) => [r.label, nf.format(r.v)])); }
+    }
+  }
+}
+
+// ---- headline tiles ----
+let lastRecordedMs = 0;
+function renderKpis() {
+  const heard = sum('trp_calls_heard_total'), rec = sum('trp_calls_recorded_total'), enc = sum('trp_calls_encrypted_total');
+  const problems = one('trp_problems');
+  const lastTs = named('trp_last_recorded_call_timestamp_seconds').filter(inSys).reduce((a, x) => Math.max(a, x.v), 0);
+  lastRecordedMs = lastTs * 1000;
+  const tiles = [];
+  const tile = (label, value, sub, extra) => h('div', { class: 'card tile' }, h('div', { class: 'label', text: label }), h('div', { class: 'value' }, value), h('div', { class: 'sub' }, sub || ''), extra || null);
+  tiles.push(tile('Calls heard', compact(heard), 'since the plugin started', spark(rateSeries((x) => pick(x.heard)).map((p) => p.v))));
+  tiles.push(tile('Calls recorded', compact(rec), heard ? Math.round((rec / heard) * 100) + '% of heard' : '', spark(rateSeries((x) => pick(x.rec)).map((p) => p.v))));
+  const share = heard ? (rec / heard) * 100 : 0, m = h('div', { class: 'meter' }, h('i', {}));
+  m.firstChild.style.width = share + '%';
+  tiles.push(tile('Recorded share', heard ? Math.round(share) + '%' : '—', heard ? nf.format(rec) + ' of ' + nf.format(heard) : 'no calls yet', m));
+  tiles.push(tile('Encrypted', compact(enc), heard ? Math.round((enc / heard) * 100) + '% of heard' : ''));
+  const age = h('span', { id: 'age', text: lastTs ? dur((Date.now() - lastRecordedMs) / 1000) + ' ago' : '—' });
+  tiles.push(tile('Last recorded call', age, lastTs ? clock(lastRecordedMs) : 'none yet'));
+  const prob = isFinite(problems) ? (problems === 0 ? badge(true, 'None', '') : badge(false, '', problems + ' reported')) : h('span', { text: '—' });
+  tiles.push(tile('Recorder problems', prob, problems > 0 ? 'see the recorder’s Problems page' : 'all clear'));
+  $('kpis').replaceChildren(...tiles);
+  const since = one('trp_recording_since_timestamp_seconds'), secs = sum('trp_recorded_seconds_total');
+  $('foot').replaceChildren(
+    document.createTextNode((isFinite(since) && since > 0 ? 'Counting since ' + new Date(since * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' : '') + dur(secs) + ' of audio recorded · charts keep the last 30 minutes in this tab · '),
+    h('a', { href: 'metrics', text: 'raw metrics' }));
+}
+
+function renderTop() {
+  const list = systems(), wrap = $('sys-wrap');
+  const key = list.join('|') + '#' + S.sys;
+  if (wrap.dataset.key === key) return;
+  wrap.dataset.key = key;
+  if (list.length < 2) { wrap.replaceChildren(list.length ? h('span', { class: 'chip', text: 'System: ' + list[0] }) : ''); if (S.sys && !list.includes(S.sys)) S.sys = ''; return; }
+  const sel = h('select', { 'aria-label': 'System' }, h('option', { value: '', text: 'All systems' }), ...list.map((x) => h('option', { value: x, text: x })));
+  sel.value = list.includes(S.sys) ? S.sys : '';
+  sel.addEventListener('change', () => { S.sys = sel.value; wrap.dataset.key = ''; renderAll(); });
+  wrap.replaceChildren(sel);
+}
+
+function renderLive() {
+  const live = $('live'), txt = $('live-text');
+  live.firstChild.style.color = S.ok ? 'var(--good)' : 'var(--serious)';
+  live.firstChild.textContent = S.ok ? '●' : '▲';
+  txt.textContent = !S.last ? (S.err || 'Connecting…') : S.ok ? 'Live · updated ' + Math.max(0, Math.round((Date.now() - S.last) / 1000)) + ' s ago' : 'Can’t reach the plugin · last data ' + Math.round((Date.now() - S.last) / 1000) + ' s ago';
+  document.body.classList.toggle('stale', !S.ok && !!S.last);
+  const b = $('banner');
+  b.hidden = S.ok || !S.last;
+  if (!b.hidden) b.textContent = 'The page can’t reach this plugin right now. It keeps showing the last data and will recover on its own. ' + S.err;
+}
+
+function renderAll() { renderTop(); renderKpis(); renderCharts(); renderLive(); }
+
+// ---- polling ----
+async function poll() {
+  try {
+    const r = await fetch('metrics', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const p = parse(await r.text()), now = Date.now();
+    S.latest = p; S.ok = true; S.err = ''; S.last = now;
+    S.hist.push(snapshot(p, now));
+    while (S.hist.length && now - S.hist[0].t > KEEP) S.hist.shift();
+  } catch (e) { S.ok = false; S.err = String(e.message || e); }
+  renderAll();
+}
+
+makeCard('rate', 'Calls per minute', 'Heard and recorded, over a trailing minute');
+makeCard('decode', 'Control channel decode rate', 'Messages decoded per second at each site; a site that can’t lock shows as searching');
+makeCard('len', 'Call length', 'Recorded calls by length, in seconds (each column is up to the number shown)');
+makeCard('why', 'Calls not recorded', 'Why heard calls were skipped');
+makeCard('units', 'Radio activity', 'Registrations, affiliations and other events (all systems)');
+poll();
+setInterval(() => { if (!document.hidden) poll(); }, POLL);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+setInterval(() => {
+  renderLive();
+  const a = document.getElementById('age');
+  if (a && lastRecordedMs) a.textContent = dur((Date.now() - lastRecordedMs) / 1000) + ' ago';
+}, 1000);
+})();
+</script>
+</body>
+</html>

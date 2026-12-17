@@ -218,6 +218,9 @@ fn label_set(labels: &Labels, le: Option<&str>) -> String {
 
 // ---------- HTTP ----------
 
+/// The statistics page served at `/`: one self-contained file that reads `/metrics`.
+const DASHBOARD: &str = include_str!("dashboard.html");
+
 fn response(status: &str, content_type: &str, body: &str, head_only: bool, extra: &str) -> Vec<u8> {
     let mut r = format!(
         "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n{}\r\n",
@@ -256,9 +259,10 @@ pub fn respond(head: &str, reg: &Mutex<Registry>) -> Vec<u8> {
         "/" => response(
             "200 OK",
             "text/html; charset=utf-8",
-            "<!doctype html><title>Trunk Recorder Pro exporter</title><p>Metrics are at <a href=\"/metrics\">/metrics</a>.\n",
+            DASHBOARD,
             head_only,
-            "",
+            // The page loads nothing from outside and only reads this server's /metrics.
+            "Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'\r\nX-Content-Type-Options: nosniff\r\nCache-Control: no-store\r\n",
         ),
         _ => response("404 Not Found", "text/plain", "not found\n", head_only, ""),
     }
@@ -401,7 +405,14 @@ mod tests {
         let post = s(respond("POST /metrics HTTP/1.1\r\n\r\n", &reg));
         assert!(post.starts_with("HTTP/1.1 405") && post.contains("Allow: GET, HEAD"));
         assert!(s(respond("", &reg)).starts_with("HTTP/1.1 405"));
-        assert!(s(respond("GET / HTTP/1.1\r\n\r\n", &reg)).contains("/metrics"));
+        let page = s(respond("GET / HTTP/1.1\r\n\r\n", &reg));
+        assert!(page.starts_with("HTTP/1.1 200") && page.contains("text/html"));
+        assert!(
+            page.contains("Content-Security-Policy") && page.contains("<title>Trunk Recorder Pro")
+        );
+        // the page reads /metrics from the same server and loads nothing from elsewhere
+        assert!(page.contains("fetch('metrics'"));
+        assert!(!page.contains("src=\"http") && !page.contains("href=\"http"));
     }
 
     #[test]
