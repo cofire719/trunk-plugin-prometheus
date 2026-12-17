@@ -44,6 +44,10 @@ Counters start at zero whenever the plugin starts, which Prometheus's `rate()` a
 
 From the command line on the computer running the recorder:
 
+```
+trunk-pro plugin install cofire719/trunk-plugin-prometheus
+```
+
 Plugins install switched off. Open the **Plugins** page, find Prometheus, and turn it on. Then open `http://127.0.0.1:9091/` for the dashboard, or point Prometheus at `/metrics`. To update later, run `trunk-pro plugin update prometheus` once a new version is listed in the store, or install again from this repository with `--tag vX.Y.Z`.
 
 Prebuilt binaries for Linux (x86_64 and aarch64), macOS (universal) and Windows are attached to each [release](https://github.com/cofire719/trunk-plugin-prometheus/releases), with `SHA256SUMS`.
