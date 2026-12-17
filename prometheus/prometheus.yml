@@ -1,0 +1,11 @@
+# Add this job to the scrape_configs of your prometheus.yml.
+# Use the host:port from the plugin's "Listen address" setting (default 127.0.0.1:9091).
+scrape_configs:
+  - job_name: trunk-recorder-pro
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["127.0.0.1:9091"]
+
+# Load the alert rules next to it:
+# rule_files:
+#   - alerts.yml

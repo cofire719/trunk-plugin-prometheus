@@ -1,0 +1,41 @@
+# Starting points; tune the thresholds to your system. A quiet system can go a long time between calls.
+groups:
+  - name: trunk-recorder-pro
+    rules:
+      - alert: TrunkRecorderExporterDown
+        # The plugin only runs while the recorder is recording, so this also fires when recording stops.
+        expr: up{job="trunk-recorder-pro"} == 0
+        for: 5m
+        annotations:
+          summary: "Trunk Recorder Pro exporter is not answering"
+
+      - alert: TrunkRecorderStatusStale
+        expr: time() - trp_status_timestamp_seconds > 60
+        for: 2m
+        annotations:
+          summary: "The recorder has stopped sending status updates"
+
+      - alert: SiteSearchingForControlChannel
+        expr: trp_site_searching == 1
+        for: 10m
+        annotations:
+          summary: "{{ $labels.system }} / {{ $labels.site }} has no control channel locked"
+
+      - alert: SiteDecodeRateLow
+        expr: trp_site_decode_rate < 1 and trp_site_searching == 0
+        for: 5m
+        annotations:
+          summary: "{{ $labels.system }} / {{ $labels.site }} is locked but decoding almost nothing"
+
+      - alert: RecorderReportsProblems
+        expr: trp_problems > 0
+        for: 10m
+        annotations:
+          summary: "Trunk Recorder Pro reports {{ $value }} problem(s); see its dashboard"
+
+      - alert: NoCallsRecorded
+        # Silent until a system has recorded its first call after the exporter starts.
+        expr: time() - trp_last_recorded_call_timestamp_seconds > 1800
+        for: 5m
+        annotations:
+          summary: "{{ $labels.system }} has recorded no calls for 30 minutes"

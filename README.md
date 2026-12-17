@@ -1,0 +1,62 @@
+# Prometheus exporter for Trunk Recorder Pro
+
+A Trunk Recorder Pro plugin that serves the recorder's call, site and decode statistics at `/metrics`, for Prometheus and Grafana. Classic Trunk Recorder had a Prometheus exporter plugin; this is the equivalent for Trunk Recorder Pro.
+
+Includes a Grafana dashboard (`grafana/dashboard.json`), alert rules (`prometheus/alerts.yml`) and a scrape config (`prometheus/prometheus.yml`).
+
+## Settings
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Listen address | `127.0.0.1:9091` | Where `/metrics` is served. Use `0.0.0.0:9091` for another computer's Prometheus, and firewall the port. |
+| Per-talkgroup metrics | off | Calls and seconds per talkgroup. One series per talkgroup heard. |
+| Recorder series | on | Exports the recorder's own measured series as `trp_series_*`. |
+
+## Metrics
+
+| Metric | Type | Labels |
+| --- | --- | --- |
+| `trp_calls_heard_total` | counter | system |
+| `trp_calls_recorded_total`, `trp_recorded_seconds_total` | counter | system |
+| `trp_calls_not_recorded_total` | counter | system, reason |
+| `trp_calls_encrypted_total`, `trp_calls_emergency_total` | counter | system |
+| `trp_call_length_seconds` | histogram | system |
+| `trp_last_recorded_call_timestamp_seconds` | gauge | system |
+| `trp_talkgroup_calls_total`, `trp_talkgroup_seconds_total` | counter | system, talkgroup, tag (if enabled) |
+| `trp_site_decode_rate`, `trp_site_active_calls`, `trp_site_recording_calls` | gauge | system, site |
+| `trp_site_control_channel_hz`, `trp_site_searching`, `trp_site_info` | gauge | system, site (info adds protocol) |
+| `trp_problems`, `trp_status_timestamp_seconds` | gauge | none |
+| `trp_unit_events_total` | counter | kind |
+| `trp_series_sum`, `trp_series_seconds`, `trp_series_value` | counter, counter, gauge | series |
+| `trp_recording_since_timestamp_seconds` | gauge | none |
+
+Counters start at zero whenever the plugin starts, which Prometheus's `rate()` and `increase()` handle. The plugin only runs while the recorder is recording.
+
+## Build and install
+
+```
+cargo build --release
+./target/release/prometheus --describe     # prints the manifest
+```
+
+In the recorder, **Plugins → Add from a file…**, choose the binary, press **Set up**, turn it on. Use **Reinstall** after a rebuild. Then add `prometheus/prometheus.yml`'s job to your Prometheus config, import `grafana/dashboard.json` in Grafana, and optionally load `prometheus/alerts.yml`.
+
+## Tests
+
+Everything except `src/main.rs` uses only the standard library, so it tests with no crates and no network:
+
+```
+rustc --edition 2021 --test src/offline.rs -o /tmp/offline && /tmp/offline
+```
+
+16 tests cover the text format (escaping, histograms, ordering), the HTTP routes including a real socket, and every counting rule (heard vs recorded, per-talkgroup, vanished sites, cumulative series, bad call lengths).
+
+## Tested
+
+Built with Rust 1.100 against trunk-recorder-plugin 0.23.0 on a Raspberry Pi 3B+ (aarch64) and a MacBook Air (x86_64 Ubuntu). Verified `/metrics` against live P25 traffic: call counts, call lengths, encrypted/recorded splits and the recorder's own series. The Grafana dashboard and alert rules have not been run against real data yet.
+
+## Publishing
+
+Copy `.github/workflows/release.yml` from `TrunkRecorder/trunk-plugin-template`, set the repository and author in `Cargo.toml`, tag a release, then in a fork of `TrunkRecorder/plugins` run `add-release` and `check` and open a pull request. Plugins outside the TrunkRecorder organization are listed as community plugins.
+
+MIT licensed.

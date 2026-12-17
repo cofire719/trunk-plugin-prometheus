@@ -1,0 +1,16 @@
+[package]
+# The package name is the plugin's id and the binary's name.
+name = "prometheus"
+version = "0.1.0"
+edition = "2021"
+description = "Serves Trunk Recorder Pro's call, site and decode statistics at /metrics for Prometheus and Grafana."
+repository = "https://github.com/cofire719/trunk-plugin-prometheus"
+authors = ["cofire719"]
+license = "MIT"
+
+[dependencies]
+# SDK 0.23.0 was the latest when the docs were read (Dec 2026); keep it current with your recorder.
+trunk-recorder-plugin = "0.23.0"
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
