@@ -2,7 +2,7 @@
 
 A Trunk Recorder Pro plugin that serves the recorder's call, site and decode statistics at `/metrics`, for Prometheus and Grafana. Classic Trunk Recorder had a Prometheus exporter plugin; this is the equivalent for Trunk Recorder Pro.
 
-Includes a Grafana dashboard (`grafana/dashboard.json`), alert rules (`prometheus/alerts.yml`) and a scrape config (`prometheus/prometheus.yml`).
+Includes a Grafana dashboard (`grafana/dashboard.json`), alert rules (`monitoring/alerts.yml`) and a scrape config (`monitoring/prometheus.yml`).
 
 ## Settings
 
@@ -39,7 +39,7 @@ cargo build --release
 ./target/release/prometheus --describe     # prints the manifest
 ```
 
-In the recorder, **Plugins → Add from a file…**, choose the binary, press **Set up**, turn it on. Use **Reinstall** after a rebuild. Then add `prometheus/prometheus.yml`'s job to your Prometheus config, import `grafana/dashboard.json` in Grafana, and optionally load `prometheus/alerts.yml`.
+In the recorder, **Plugins → Add from a file…**, choose the binary, press **Set up**, turn it on. Use **Reinstall** after a rebuild. Then add `monitoring/prometheus.yml`'s job to your Prometheus config, import `grafana/dashboard.json` in Grafana, and optionally load `monitoring/alerts.yml`.
 
 ## Tests
 
