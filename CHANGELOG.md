@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1]
+
+- Dashboard: lines now break where the tab wasn't polling (for example a background tab) instead of drawing a straight line across the gap.
+- Dashboard: per-minute rates wait for about 20 seconds of history, which removes the spikes at the start of a chart.
+- Dashboard: the footer now separates "recording since" (the recorder) from the plugin's own counters.
+
 ## [0.2.0]
 
 - New built-in statistics page at the plugin's address (`/`): headline tiles, calls per minute, control channel decode rate per site, call length, why calls weren't recorded, and radio activity. Light and dark, a system filter, hover details, and a table view for every chart.

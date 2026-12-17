@@ -100,6 +100,8 @@ footer a { color: inherit; }
 'use strict';
 const POLL = Math.max(250, (parseFloat(new URLSearchParams(location.search).get('poll')) || 5) * 1000);
 const KEEP = 30 * 60 * 1000, MINWIN = 60 * 1000;
+// samples further apart than this mean the tab wasn't polling; don't draw a line across the gap
+const GAP = Math.max(15000, POLL * 4);
 const NS = 'http://www.w3.org/2000/svg';
 const COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)'];
 
@@ -191,7 +193,7 @@ function rateSeries(get) {
   for (let i = 1; i < H.length; i++) {
     while (j < i - 1 && H[i].t - H[j + 1].t >= 60000) j++;
     const dt = (H[i].t - H[j].t) / 1000;
-    if (dt < 1) continue;
+    if (dt < 20) continue; // too little history for a per-minute figure
     let d = get(H[i]) - get(H[j]);
     if (d < 0) d = get(H[i]); // a restart reset the counter
     pts.push({ t: H[i].t, v: (d / dt) * 60 });
@@ -238,6 +240,7 @@ function lineChart(body, o) {
     let d = '', pen = false, last = null;
     se.v.forEach((v, k) => {
       if (v == null || ts[k] < t0) { pen = false; return; }
+      if (pen && k > 0 && ts[k] - ts[k - 1] > GAP) pen = false;
       d += (pen ? 'L' : 'M') + X(ts[k]).toFixed(1) + ' ' + Y(v).toFixed(1);
       pen = true; last = { x: X(ts[k]), y: Y(v), v };
     });
@@ -469,7 +472,7 @@ function renderKpis() {
   $('kpis').replaceChildren(...tiles);
   const since = one('trp_recording_since_timestamp_seconds'), secs = sum('trp_recorded_seconds_total');
   $('foot').replaceChildren(
-    document.createTextNode((isFinite(since) && since > 0 ? 'Counting since ' + new Date(since * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' : '') + dur(secs) + ' of audio recorded · charts keep the last 30 minutes in this tab · '),
+    document.createTextNode((isFinite(since) && since > 0 ? 'Recorder recording since ' + new Date(since * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' · ' : '') + dur(secs) + ' of audio recorded since the plugin started · charts keep the last 30 minutes in this tab · '),
     h('a', { href: 'metrics', text: 'raw metrics' }));
 }
 
