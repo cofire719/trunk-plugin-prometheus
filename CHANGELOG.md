@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.3.0]
+
+- Built on plugin SDK 0.24.0 (plugin API 2). Calls are now reported as done, so recorder 0.8.0 no longer lists them as "Unreported" on the plugin's card and the Health tab.
+- Needs Trunk Recorder Pro 0.8.0 or newer. On an older recorder, use version 0.2.1.
+- Metrics and the statistics page are unchanged.
+
 ## [0.2.1]
 
 - Dashboard: lines now break where the tab wasn't polling (for example a background tab) instead of drawing a straight line across the gap.

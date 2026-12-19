@@ -4,6 +4,8 @@ A Trunk Recorder Pro plugin that serves the recorder's call, site and decode sta
 
 Includes a Grafana dashboard (`grafana/dashboard.json`), alert rules (`monitoring/alerts.yml`) and a scrape config (`monitoring/prometheus.yml`).
 
+**Needs Trunk Recorder Pro 0.8.0 or newer** (version 0.3.0 and later, built on plugin API 2). On an older recorder, install version 0.2.1.
+
 ## Dashboard
 
 Open the plugin's address in a browser (by default `http://127.0.0.1:9091/`) for tiles and charts of calls, sites and radio activity, with no Prometheus or Grafana needed. It refreshes every few seconds and keeps the last 30 minutes while the tab is open. `/metrics` stays plain text for Prometheus.
@@ -73,7 +75,7 @@ rustc --edition 2021 --test src/offline.rs -o /tmp/offline && /tmp/offline
 
 ## Tested
 
-Built with Rust 1.100 against trunk-recorder-plugin 0.23.0 on a Raspberry Pi 3B+ (aarch64) and a MacBook Air (x86_64 Ubuntu). The dashboard page was checked in Chromium (light and dark, mobile width) against simulated traffic from this plugin's own code. Verified `/metrics` against live P25 traffic: call counts, call lengths, encrypted/recorded splits and the recorder's own series. The Grafana dashboard and alert rules have not been run against real data yet.
+Version 0.3.0 is built with Rust 1.100 against trunk-recorder-plugin 0.24.0 and was run on recorder 0.8.0 on a MacBook Air (x86_64 Ubuntu) with live P25 traffic: `/metrics` and the dashboard page work, and the recorder's plugin card counts its calls as sent. Earlier versions were also built and run on a Raspberry Pi 3B+ (aarch64); the 0.3.0 build has not been run there yet. The dashboard page was checked in Chromium (light and dark, mobile width) against simulated traffic from this plugin's own code. Verified `/metrics` against live P25 traffic: call counts, call lengths, encrypted/recorded splits and the recorder's own series. The Grafana dashboard and alert rules have not been run against real data yet.
 
 ## Publishing
 

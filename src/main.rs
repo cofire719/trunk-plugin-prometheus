@@ -4,7 +4,7 @@
 //! them as text at /metrics on a port of its own. The rules for what is counted live in
 //! `metrics.rs` and are tested without the SDK; this file only copies fields out of SDK types.
 //!
-//! Built against trunk-recorder-plugin 0.23.0.
+//! Built against trunk-recorder-plugin 0.24.0 (plugin API 2, which needs recorder 0.8.0 or newer).
 
 mod exposition;
 mod metrics;
@@ -17,7 +17,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use trunk_recorder_plugin::protocol::{CallInfo, ConcludedCall, Status, Totals};
-use trunk_recorder_plugin::{Host, Manifest, NoConfig, Plugin, Setup, Topic, UnitEvent};
+use trunk_recorder_plugin::{Host, Manifest, NoConfig, Plugin, Report, Setup, Topic, UnitEvent};
 
 use exposition::Registry;
 
@@ -141,7 +141,7 @@ impl Plugin for Exporter {
         });
     }
 
-    fn call_concluded(&mut self, done: ConcludedCall) {
+    fn call_concluded(&mut self, done: ConcludedCall) -> Report {
         let c = &done.call;
         let now = unix_now();
         self.with(|r| {
@@ -157,6 +157,8 @@ impl Plugin for Exporter {
                 },
             )
         });
+        // Counting the call is all this plugin does with it, so it is done.
+        Report::ok()
     }
 
     fn status(&mut self, status: Status) {
